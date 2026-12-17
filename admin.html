@@ -282,6 +282,10 @@
           <div class="calendar-grid" id="add-cal-grid"></div>
         </div>
         <div class="chosen-day" id="add-slot-chosen-day"></div>
+        <div id="day-slots-wrap" style="display:none;">
+          <ul class="data-list" id="day-slots-list"></ul>
+          <p class="empty-note" id="day-slots-empty" style="display:none;">Aucun créneau ce jour.</p>
+        </div>
         <form id="add-slot-form">
           <label>Heure de début
             <input type="time" id="slot-time" required>
@@ -292,12 +296,6 @@
           <button type="submit">Ajouter</button>
         </form>
         <p id="panel-message"></p>
-      </section>
-
-      <section class="panel">
-        <h2>Créneaux disponibles</h2>
-        <ul class="data-list" id="open-slots-list"></ul>
-        <p class="empty-note" id="open-slots-empty" style="display:none;">Aucun créneau ouvert pour le moment.</p>
       </section>
 
       <section class="panel">
@@ -332,9 +330,12 @@
     const addCalNextBtn = document.getElementById('add-cal-next');
     const addCalGridEl = document.getElementById('add-cal-grid');
     const addChosenDayEl = document.getElementById('add-slot-chosen-day');
+    const daySlotsWrapEl = document.getElementById('day-slots-wrap');
+    const daySlotsListEl = document.getElementById('day-slots-list');
+    const daySlotsEmptyEl = document.getElementById('day-slots-empty');
 
     let addSelectedDate = null;
-    let openSlotsByDay = {};
+    let slotsByDayFull = {};
     const addToday = new Date();
     addToday.setHours(0, 0, 0, 0);
     const addMinMonth = new Date(addToday.getFullYear(), addToday.getMonth(), 1);
@@ -368,7 +369,7 @@
         btn.type = 'button';
         btn.className = 'cal-day';
         btn.textContent = String(day);
-        if (openSlotsByDay[key]) btn.classList.add('has-slots');
+        if ((slotsByDayFull[key] || []).length > 0) btn.classList.add('has-slots');
         if (key === dateKeyAdmin(addToday)) btn.classList.add('today');
         if (key === addSelectedDate) btn.classList.add('selected');
 
@@ -379,6 +380,7 @@
             addSelectedDate = key;
             renderAddCalendar();
             updateChosenDayLabel();
+            renderDaySlotsList(key);
           });
         }
         addCalGridEl.appendChild(btn);
@@ -394,6 +396,44 @@
       const date = new Date(y, m - 1, d);
       addChosenDayEl.textContent = 'Jour choisi : ' + date.toLocaleDateString('fr-FR', {
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+
+    function renderDaySlotsList(key) {
+      daySlotsListEl.innerHTML = '';
+      if (!key) {
+        daySlotsWrapEl.style.display = 'none';
+        return;
+      }
+      daySlotsWrapEl.style.display = '';
+
+      const daySlots = slotsByDayFull[key] || [];
+      if (daySlots.length === 0) {
+        daySlotsEmptyEl.style.display = 'block';
+        return;
+      }
+      daySlotsEmptyEl.style.display = 'none';
+
+      daySlots.forEach((slot) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div class="info"><span class="when">${formatDateTime(slot.starts_at)}</span></div>
+          <div class="actions">
+            <button data-action="edit">Modifier</button>
+            <button class="secondary" data-action="delete">Supprimer</button>
+          </div>
+        `;
+
+        li.querySelector('[data-action="delete"]').addEventListener('click', async () => {
+          await client.from('slots').delete().eq('id', slot.id);
+          loadOpenSlots();
+        });
+
+        li.querySelector('[data-action="edit"]').addEventListener('click', () => {
+          openSlotEditor(li, slot);
+        });
+
+        daySlotsListEl.appendChild(li);
       });
     }
 
@@ -513,8 +553,6 @@
     });
 
     async function loadOpenSlots() {
-      const listEl = document.getElementById('open-slots-list');
-      const emptyEl = document.getElementById('open-slots-empty');
       const { data, error } = await client
         .from('slots')
         .select('id, starts_at, ends_at')
@@ -523,40 +561,13 @@
 
       if (error) { console.error(error); return; }
 
-      openSlotsByDay = {};
+      slotsByDayFull = {};
       (data || []).forEach((slot) => {
-        openSlotsByDay[dateKeyAdmin(new Date(slot.starts_at))] = true;
+        const key = dateKeyAdmin(new Date(slot.starts_at));
+        (slotsByDayFull[key] = slotsByDayFull[key] || []).push(slot);
       });
       renderAddCalendar();
-
-      listEl.innerHTML = '';
-      if (!data || data.length === 0) {
-        emptyEl.style.display = 'block';
-        return;
-      }
-      emptyEl.style.display = 'none';
-
-      data.forEach((slot) => {
-        const li = document.createElement('li');
-        li.innerHTML = `
-          <div class="info"><span class="when">${formatDateTime(slot.starts_at)}</span></div>
-          <div class="actions">
-            <button data-action="edit" data-id="${slot.id}">Modifier</button>
-            <button class="secondary" data-action="delete" data-id="${slot.id}">Supprimer</button>
-          </div>
-        `;
-
-        li.querySelector('[data-action="delete"]').addEventListener('click', async () => {
-          await client.from('slots').delete().eq('id', slot.id);
-          loadOpenSlots();
-        });
-
-        li.querySelector('[data-action="edit"]').addEventListener('click', () => {
-          openSlotEditor(li, slot);
-        });
-
-        listEl.appendChild(li);
-      });
+      renderDaySlotsList(addSelectedDate);
     }
 
     function openSlotEditor(li, slot) {
