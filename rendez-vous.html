@@ -123,6 +123,108 @@
       color: #fff;
     }
 
+    .calendar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+      padding: 1.25rem;
+      font-family: system-ui, sans-serif;
+    }
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .calendar-header button {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--accent-dark);
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .calendar-header button:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    .calendar-title {
+      font-size: 1.05rem;
+      text-transform: capitalize;
+      color: var(--accent-dark);
+    }
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.3rem;
+    }
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border: none;
+      background: transparent;
+      border-radius: 0.5rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day.empty {
+      visibility: hidden;
+      cursor: default;
+    }
+    .cal-day:disabled {
+      color: var(--line);
+      cursor: default;
+    }
+    .cal-day.has-slots {
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+    .cal-day.has-slots::after {
+      content: '';
+      position: absolute;
+      bottom: 0.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0.3rem;
+      height: 0.3rem;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .cal-day.today:not(.selected) {
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .cal-day.selected {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+    .cal-day.selected.has-slots::after {
+      background: #fff;
+    }
+
+    #day-slots-wrap {
+      margin-top: 1.5rem;
+    }
+    #day-slots-title {
+      font-family: system-ui, sans-serif;
+      font-size: 0.95rem;
+      color: var(--accent-dark);
+      text-transform: capitalize;
+      margin-bottom: 0.75rem;
+      text-align: center;
+    }
+
     form#booking-form {
       margin-top: 2rem;
       background: var(--card);
@@ -207,7 +309,23 @@
 
   <main>
     <div id="slots-status">Chargement des créneaux disponibles…</div>
-    <ul class="slot-list" id="slot-list"></ul>
+    <div id="calendar-wrap" style="display: none;">
+      <div class="calendar">
+        <div class="calendar-header">
+          <button type="button" id="cal-prev" aria-label="Mois précédent">&larr;</button>
+          <div class="calendar-title" id="cal-title"></div>
+          <button type="button" id="cal-next" aria-label="Mois suivant">&rarr;</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+      <div id="day-slots-wrap">
+        <div id="day-slots-title"></div>
+        <ul class="slot-list" id="day-slot-list"></ul>
+      </div>
+    </div>
 
     <form id="booking-form">
       <div class="chosen-slot" id="chosen-slot-label"></div>
@@ -248,14 +366,33 @@
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     });
 
-    const slotListEl = document.getElementById('slot-list');
     const statusEl = document.getElementById('slots-status');
+    const calendarWrapEl = document.getElementById('calendar-wrap');
+    const calTitleEl = document.getElementById('cal-title');
+    const calPrevBtn = document.getElementById('cal-prev');
+    const calNextBtn = document.getElementById('cal-next');
+    const calendarGridEl = document.getElementById('calendar-grid');
+    const dayTitleEl = document.getElementById('day-slots-title');
+    const daySlotListEl = document.getElementById('day-slot-list');
     const formEl = document.getElementById('booking-form');
     const chosenLabelEl = document.getElementById('chosen-slot-label');
     const messageEl = document.getElementById('form-message');
     const submitBtn = document.getElementById('submit-btn');
 
     let selectedSlotId = null;
+    let allSlots = [];
+    let slotsByDay = {};
+    let selectedDateKey = null;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let minMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    let maxMonth = minMonth;
+    let currentMonth = minMonth;
+
+    function dateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
     function formatSlot(iso) {
       const d = new Date(iso);
@@ -275,27 +412,119 @@
 
       if (error) {
         statusEl.textContent = "Impossible de charger les créneaux pour le moment.";
+        calendarWrapEl.style.display = 'none';
         console.error(error);
         return;
       }
 
       if (!data || data.length === 0) {
         statusEl.textContent = "Aucun créneau disponible pour le moment. Contactez Clémence directement par téléphone ou email.";
+        calendarWrapEl.style.display = 'none';
         return;
       }
 
-      statusEl.textContent = "Sélectionnez un créneau :";
-      slotListEl.innerHTML = '';
-      data.forEach((slot) => {
+      allSlots = data;
+      slotsByDay = {};
+      allSlots.forEach((slot) => {
+        const key = dateKey(new Date(slot.starts_at));
+        (slotsByDay[key] = slotsByDay[key] || []).push(slot);
+      });
+
+      const firstSlotDate = new Date(allSlots[0].starts_at);
+      const lastSlotDate = new Date(allSlots[allSlots.length - 1].starts_at);
+      minMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      maxMonth = new Date(lastSlotDate.getFullYear(), lastSlotDate.getMonth(), 1);
+      currentMonth = new Date(firstSlotDate.getFullYear(), firstSlotDate.getMonth(), 1);
+      selectedDateKey = dateKey(firstSlotDate);
+
+      statusEl.textContent = "Choisissez un jour sur le calendrier, puis un horaire :";
+      calendarWrapEl.style.display = '';
+
+      renderCalendar();
+      renderDaySlots(selectedDateKey);
+    }
+
+    function renderCalendar() {
+      calTitleEl.textContent = currentMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      calPrevBtn.disabled = currentMonth <= minMonth;
+      calNextBtn.disabled = currentMonth >= maxMonth;
+
+      calendarGridEl.innerHTML = '';
+      const year = currentMonth.getFullYear();
+      const month = currentMonth.getMonth();
+      const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'cal-day empty';
+        calendarGridEl.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const key = dateKey(date);
+        const daySlots = slotsByDay[key] || [];
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-day';
+        btn.textContent = String(day);
+        if (daySlots.length > 0) btn.classList.add('has-slots');
+        if (key === dateKey(today)) btn.classList.add('today');
+        if (key === selectedDateKey) btn.classList.add('selected');
+
+        if (daySlots.length === 0) {
+          btn.disabled = true;
+        } else {
+          btn.addEventListener('click', () => {
+            selectedDateKey = key;
+            renderCalendar();
+            renderDaySlots(key);
+          });
+        }
+        calendarGridEl.appendChild(btn);
+      }
+    }
+
+    function renderDaySlots(key) {
+      const daySlots = slotsByDay[key] || [];
+      daySlotListEl.innerHTML = '';
+      if (daySlots.length === 0) {
+        dayTitleEl.textContent = '';
+        return;
+      }
+
+      const sampleDate = new Date(daySlots[0].starts_at);
+      const dayLabel = sampleDate.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      dayTitleEl.textContent = dayLabel;
+
+      daySlots.forEach((slot) => {
+        const d = new Date(slot.starts_at);
+        const timeLabel = d.toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         const li = document.createElement('li');
         li.className = 'slot-item';
         li.dataset.id = slot.id;
-        li.dataset.when = formatSlot(slot.starts_at);
-        li.innerHTML = `<span class="when">${li.dataset.when}</span><button type="button">Choisir</button>`;
+        li.dataset.when = `${dayLabel} à ${timeLabel}`;
+        li.innerHTML = `<span class="when">${timeLabel}</span><button type="button">Choisir</button>`;
         li.addEventListener('click', () => selectSlot(li));
-        slotListEl.appendChild(li);
+        daySlotListEl.appendChild(li);
       });
     }
+
+    calPrevBtn.addEventListener('click', () => {
+      const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
+      if (next < minMonth) return;
+      currentMonth = next;
+      renderCalendar();
+    });
+
+    calNextBtn.addEventListener('click', () => {
+      const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+      if (next > maxMonth) return;
+      currentMonth = next;
+      renderCalendar();
+    });
 
     function selectSlot(li) {
       document.querySelectorAll('.slot-item.selected').forEach(el => el.classList.remove('selected'));
@@ -354,6 +583,7 @@
       formEl.classList.remove('visible');
       submitBtn.disabled = false;
       submitBtn.textContent = 'Demander un rendez-vous';
+      await loadSlots();
     });
 
     async function client_rpc_book(slotId, name, email, phone, location, note) {
