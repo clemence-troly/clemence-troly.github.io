@@ -127,70 +127,21 @@
       font-size: 1.08rem;
       text-align: center;
     }
-    .presentation img {
+    .presentation-photos {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .presentation-photos img {
       display: block;
       width: 100%;
       max-width: 14rem;
       aspect-ratio: 1 / 1;
       object-fit: cover;
-      margin: 0 auto 2rem;
       border-radius: 0.9rem;
       box-shadow: 0 6px 18px rgba(40, 30, 20, 0.08);
-    }
-
-    .practice {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1.5rem;
-      max-width: 34rem;
-      margin: 0 auto;
-    }
-    .practice-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 0.9rem;
-      overflow: hidden;
-      box-shadow: 0 6px 18px rgba(40, 30, 20, 0.08);
-    }
-    .practice-card .media {
-      overflow: hidden;
-      background: #f1e9db;
-    }
-    .practice-card .media img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    .practice-card .media.illustration {
-      aspect-ratio: 4 / 3;
-    }
-    .practice-card .media.illustration {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .practice-card .media.illustration svg {
-      width: 46%;
-      height: 46%;
-    }
-    .practice-card .body {
-      padding: 1.25rem 1.4rem 1.5rem;
-    }
-    .practice-card h3 {
-      margin: 0 0 0.5rem;
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--ink);
-      font-family: system-ui, sans-serif;
-    }
-    .practice-card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    @media (max-width: 680px) {
-      .practice { grid-template-columns: 1fr; }
     }
 
     .seasons {
@@ -318,12 +269,21 @@
   <main>
     <section class="presentation">
       <h2>Présentation</h2>
-      <img src="images/portrait-clemence.jpg" alt="Clémence Troly">
+      <div class="presentation-photos">
+        <img src="images/bilan-energetique.jpg" alt="Bilan énergétique selon les principes du Yin et du Yang">
+        <img src="images/tui-na.jpg" alt="Massage Tui Na">
+      </div>
       <p>
         Formée aux principes de la médecine traditionnelle chinoise, je vous accompagne
         vers un meilleur équilibre physique et énergétique. Tout comme la nature traverse
         les saisons, notre corps connaît ses propres cycles : mon rôle est de vous aider à
         en retrouver l'harmonie, pour plus de vitalité et de sérénité au quotidien.
+      </p>
+      <p>
+        Mon accompagnement s'appuie sur deux approches complémentaires : un bilan énergétique,
+        pour évaluer globalement votre état selon les principes du Yin et du Yang et des cinq
+        éléments, et le Tui Na, un massage traditionnel chinois qui dénoue les tensions et
+        relance la circulation du Qi. Les séances se déroulent à votre domicile.
       </p>
     </section>
 
@@ -364,31 +324,6 @@
           <div class="season-label">
             <span class="name">Hiver</span>
             <span class="tag">Eau · Repos</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="services-section">
-      <h2>Pratique</h2>
-      <p class="section-intro">Des approches complémentaires au service de votre équilibre</p>
-      <div class="practice">
-        <div class="practice-card">
-          <div class="media">
-            <img src="images/bilan-energetique.jpg" alt="Bilan énergétique selon les principes du Yin et du Yang">
-          </div>
-          <div class="body">
-            <h3>Bilan énergétique</h3>
-            <p>Évaluation globale de votre état énergétique selon les principes du Yin et du Yang et des cinq éléments.</p>
-          </div>
-        </div>
-        <div class="practice-card">
-          <div class="media">
-            <img src="images/tui-na.jpg" alt="Massage Tui Na">
-          </div>
-          <div class="body">
-            <h3>Tui Na</h3>
-            <p>Massage traditionnel chinois et techniques complémentaires pour dénouer les tensions et relancer la circulation du Qi.</p>
           </div>
         </div>
       </div>
