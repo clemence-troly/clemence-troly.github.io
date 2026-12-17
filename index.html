@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clémence Troly — Énergétique traditionnelle chinoise</title>
-  <meta name="description" content="Clémence Troly, praticienne en énergétique traditionnelle chinoise (bilan énergétique, acupuncture, Tui Na) à domicile à Rouen et ses environs. Prenez rendez-vous en ligne.">
+  <meta name="description" content="Clémence Troly, praticienne en énergétique traditionnelle chinoise (bilan énergétique, Tui Na) à domicile à Rouen et ses environs. Prenez rendez-vous en ligne.">
   <link rel="canonical" href="https://clemence-troly.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Clémence Troly — Énergétique traditionnelle chinoise">
-  <meta property="og:description" content="Bilan énergétique, acupuncture et Tui Na à domicile, selon les principes de la médecine traditionnelle chinoise.">
+  <meta property="og:description" content="Bilan énergétique et Tui Na à domicile, selon les principes de la médecine traditionnelle chinoise.">
   <meta property="og:image" content="https://clemence-troly.github.io/images/tui-na.jpg">
   <meta property="og:url" content="https://clemence-troly.github.io/">
   <meta property="og:locale" content="fr_FR">
@@ -21,7 +21,7 @@
     "url": "https://clemence-troly.github.io/",
     "telephone": "+33617071334",
     "email": "clemence.troly@gmail.com",
-    "description": "Praticienne en énergétique traditionnelle chinoise : bilan énergétique, acupuncture, Tui Na. Séances à domicile.",
+    "description": "Praticienne en énergétique traditionnelle chinoise : bilan énergétique, Tui Na. Séances à domicile.",
     "areaServed": "Rouen et environs",
     "priceRange": "€€"
   }
@@ -140,8 +140,10 @@
 
     .practice {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 1.5rem;
+      max-width: 34rem;
+      margin: 0 auto;
     }
     .practice-card {
       background: var(--card);
@@ -170,14 +172,6 @@
     .practice-card .media.illustration svg {
       width: 46%;
       height: 46%;
-    }
-    .practice-card .media.crop-bottom {
-      aspect-ratio: 1 / 1;
-    }
-    .practice-card .media.crop-bottom img {
-      height: 100%;
-      object-fit: cover;
-      object-position: center bottom;
     }
     .practice-card .body {
       padding: 1.25rem 1.4rem 1.5rem;
@@ -386,15 +380,6 @@
           <div class="body">
             <h3>Bilan énergétique</h3>
             <p>Évaluation globale de votre état énergétique selon les principes du Yin et du Yang et des cinq éléments.</p>
-          </div>
-        </div>
-        <div class="practice-card">
-          <div class="media crop-bottom">
-            <img src="images/acupuncture.jpg" alt="Séance d'acupuncture">
-          </div>
-          <div class="body">
-            <h3>Acupuncture</h3>
-            <p>Stimulation de points précis du corps à l'aide d'aiguilles fines pour rétablir la circulation de l'énergie.</p>
           </div>
         </div>
         <div class="practice-card">
